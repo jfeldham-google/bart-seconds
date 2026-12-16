@@ -26,15 +26,12 @@ main{max-width:760px;margin:0 auto;padding:0 16px 40px}
 .stn h2{margin:0 0 2px;font-size:22px;font-weight:800;font-stretch:112%;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .stn h2 small{font-size:13px;font-weight:400;color:var(--mute);font-stretch:100%}
 .plat{font-size:13px;color:var(--mute);margin:14px 0 2px;font-weight:700}
-.dir{border-bottom:1px solid var(--line);padding-bottom:10px}
-.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}
-.then{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center;gap:16px;padding:4px 0 2px 20px;font-size:15px;color:var(--mute);scrollbar-width:none}
-.then::-webkit-scrollbar{display:none}
-.chip,.then>span{flex:none}
-.chip{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
-.chip i{width:10px;height:10px;border-radius:50%;flex:none}
-.chip b{font-variant-numeric:tabular-nums}
-.chip.here b{color:var(--red)}
+.dir{border-bottom:2px solid var(--line)}
+.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tr:last-child{border-bottom:0}
+.then{font-size:15px;color:var(--mute);margin-top:2px}
+.then b{color:var(--ink);font-variant-numeric:tabular-nums}
+.then b.here{color:var(--red)}
 .bar{align-self:stretch;border-radius:2px}
 .dest{font-weight:700;font-size:18px;line-height:1.15}
 .meta{font-size:13px;color:var(--mute)}
@@ -278,8 +275,7 @@ function render() {
     const hexOf = tr => /^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888';
     const byDir = {};
     for (const r of rows) (byDir[r.tr.dir] ||= []).push(r);
-    const body = Object.keys(byDir).sort().map(d => {
-      const list = byDir[d];
+    const row = list => {
       const lead = list.find(r => !r.leaving) || list[0];
       const rest = list.filter(r => r !== lead);
       const {tr, leaving, rem, pm} = lead;
@@ -291,14 +287,22 @@ function render() {
         small = '±' + pm + 's';
         if (pm >= 20) cls += ' rough';
       }
-      const chips = rest.map(r => '<span class="chip' + (r.leaving ? ' here' : '') + '"><i style="background:' + esc(hexOf(r.tr)) + '"></i>' +
-        esc(r.tr.dest) + ' <b>' + (r.leaving ? 'here' : esc(r.tr.lastM)) + '</b></span>').join('');
-      return '<div class="dir"><div class="plat">' + esc(d) + 'bound</div>' +
-        '<div class="tr"><div class="bar" style="background:' + esc(hexOf(tr)) + '"></div>' +
-        '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · Platform ' + esc(tr.plat) + ' · BART: ' +
-        (tr.lastM ? esc(tr.lastM) + ' min' : 'Leaving') + (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div></div>' +
-        '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>' +
-        (chips ? '<div class="then"><span>Then, min:</span>' + chips + '</div>' : '') + '</div>';
+      const here = rest.filter(r => r.leaving).length;
+      const later = rest.filter(r => !r.leaving).map(r => esc(r.tr.lastM));
+      const then = (here ? '<b class="here">one at platform</b>' + (later.length ? ' · ' : '') : '') +
+        (later.length ? 'then <b>' + later.join(', ') + '</b> min' : '');
+      return '<div class="tr"><div class="bar" style="background:' + esc(hexOf(tr)) + '"></div>' +
+        '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · Platform ' + esc(tr.plat) +
+        (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div>' +
+        (then ? '<div class="then">' + then + '</div>' : '') + '</div>' +
+        '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>';
+    };
+    const body = Object.keys(byDir).sort().map(d => {
+      const lines = {};
+      for (const r of byDir[d]) (lines[r.tr.dest + '|' + r.tr.color] ||= []).push(r);
+      const groups = Object.values(lines).sort((x, y) =>
+        (x.find(r => !r.leaving) || x[0]).rem - (y.find(r => !r.leaving) || y[0]).rem);
+      return '<div class="dir"><div class="plat">' + esc(d) + 'bound</div>' + groups.map(row).join('') + '</div>';
     }).join('');
     const age = stnTime[s.abbr] ? Math.round((now - stnTime[s.abbr]) / 1000) : null;
     return '<section class="stn"><h2>' + esc(nameOf(s.abbr)) +
