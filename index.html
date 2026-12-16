@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BART secs">
+<meta name="theme-color" content="#0e0e0e">
+<title>BART to the second</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#262626);--red:#e4002b;--card:light-dark(#f5f5f5,#171717)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:18px 16px 12px;border-top:8px solid var(--red)}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:850;font-stretch:112%}
+#status{font-size:13px;color:var(--mute);margin-top:4px}
+#status.err{color:var(--red)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:none;border-radius:0;font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:0 16px 40px}
+.stn{border-top:4px solid var(--ink);margin-top:18px;padding-top:8px}
+.stn h2{margin:0 0 2px;font-size:22px;font-weight:800;font-stretch:112%;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.stn h2 small{font-size:13px;font-weight:400;color:var(--mute);font-stretch:100%}
+.plat{font-size:13px;color:var(--mute);margin:12px 0 4px}
+.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bar{align-self:stretch;border-radius:2px}
+.dest{font-weight:700;font-size:18px;line-height:1.15}
+.meta{font-size:13px;color:var(--mute)}
+.cd{text-align:right;font-variant-numeric:tabular-nums;font-weight:850;font-stretch:112%;font-size:40px;line-height:1}
+.cd small{display:block;font-size:13px;font-weight:500;color:var(--mute);font-stretch:100%;margin-top:4px}
+.cd.rough{opacity:.55}
+.cd.now{color:var(--red)}
+.empty{color:var(--mute);padding:12px 0}
+#set{position:fixed;inset:0;background:var(--bg);overflow:auto;display:none;z-index:5;padding:env(safe-area-inset-top) 16px 40px}
+#set.on{display:block}
+#set .in{max-width:760px;margin:0 auto}
+#set h2{font-size:26px;font-weight:850;font-stretch:112%;margin:18px 0 8px}
+label{display:block;font-weight:700;margin:16px 0 6px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+select,input{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--ink);background:var(--bg);border-radius:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>select,.row>input{flex:1 1 160px;width:auto}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 150px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pick button{padding:0}
+.how{font-size:14px;color:var(--mute);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+@media(prefers-reduced-motion:no-preference){.cd{transition:color .3s}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BART to the second</h1>
+    <div id="status">Starting…</div>
+  </div>
+  <button id="gear" type="button" aria-label="Settings">Stations</button>
+</header>
+<main id="list"></main>
+
+<section id="set" aria-label="Settings">
+  <div class="in">
+    <div class="row" style="justify-content:space-between;margin-top:12px">
+      <h2>Settings</h2>
+      <button id="done" type="button">Done</button>
+    </div>
+
+    <label for="addStn">Add a station</label>
+    <div class="row">
+      <select id="addStn"></select>
+      <button id="addBtn" type="button">Add</button>
+    </div>
+    <div id="picked"></div>
+
+    <label for="poll">Check BART every</label>
+    <select id="poll">
+      <option value="10">10 seconds</option>
+      <option value="15">15 seconds</option>
+      <option value="20">20 seconds</option>
+      <option value="30">30 seconds (uses less data)</option>
+    </select>
+    <p class="hint">BART refreshes its data about every 15 seconds. Checking more often just picks up each refresh sooner.</p>
+
+    <label for="offset">Arrival adjustment (seconds)</label>
+    <input id="offset" type="number" inputmode="numeric" step="1" value="0">
+    <p class="hint">The countdown hits 0:00 when BART's sign would switch to "Leaving". If trains reliably pull in a bit before or after that, add or subtract seconds here (e.g. -20).</p>
+
+    <label for="key">BART API key</label>
+    <input id="key" type="text" autocomplete="off" spellcheck="false">
+    <p class="hint">Defaults to BART's public key. Get your own free key at api.bart.gov if the public one ever stops working.</p>
+
+    <div class="how">
+      <strong>How the seconds work.</strong> BART only reports whole minutes. Every time the app checks, the reported minute tells it the train's arrival falls inside a 60-second window. As the minute ticks down between checks, those windows overlap less and less, so the arrival time gets pinned down to within a few seconds. The ± figure under each countdown is how sure it is right now. If BART revises a prediction (a delay), the app drops the old readings and starts narrowing again.
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const PUBLIC_KEY = 'MW9S-E7SL-26DU-VV8V';
+const API = 'https://api.bart.gov/api/';
+const LS = 'bartsec.v1';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- settings ----------
+let cfg = {stations: [{abbr:'EMBR', dir:''}], poll: 15, offset: 0, key: ''};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch {} };
+const key = () => (cfg.key || '').trim() || PUBLIC_KEY;
+
+let stnNames = {};
+try { stnNames = JSON.parse(localStorage.getItem(LS + '.stns') || '{}'); } catch {}
+const nameOf = a => stnNames[a] || a;
+
+// ---------- train tracking ----------
+// tracks[stationAbbr] = [{id, k, dest, plat, dir, color, hex, len, obs:[{t,m}], lo, hi, lastM}]
+const tracks = {};
+const stnTime = {};   // last BART data time per station (ms, phone clock)
+let seq = 0;
+
+// A reading of "m minutes" at time t means arrival A satisfies t+60(m-1) < A <= t+60m
+// ("Leaving" means A <= t). Intersect readings newest-first; stop at the first one that
+// contradicts the rest (BART revised its prediction) and forget anything older.
+function solve(tr) {
+  let lo = -Infinity, hi = Infinity, keep = 0;
+  for (const o of tr.obs) {
+    const a = o.m > 0 ? o.t + (o.m - 1) * 60000 : -Infinity;
+    const b = o.t + o.m * 60000;
+    const nlo = Math.max(lo, a), nhi = Math.min(hi, b);
+    if (nlo >= nhi) break;
+    lo = nlo; hi = nhi; keep++;
+  }
+  tr.obs.length = Math.min(keep, 60);
+  tr.lo = lo; tr.hi = hi;
+}
+
+const mid = tr => tr.lo === -Infinity ? tr.hi : (tr.lo + tr.hi) / 2;
+
+function ingest(abbr, t, etds) {
+  const old = tracks[abbr] || [];
+  const next = [];
+  const groups = {};
+  for (const e of etds) for (const est of e.estimate || []) {
+    const m = est.minutes === 'Leaving' ? 0 : parseInt(est.minutes, 10);
+    if (isNaN(m)) continue;
+    if (est.cancelflag === '1') continue;
+    const k = e.abbreviation + '|' + est.platform + '|' + est.color;
+    (groups[k] ||= []).push({k, m, dest: e.destination, plat: est.platform, dir: est.direction,
+      color: est.color, hex: est.hexcolor, len: est.length, delay: +est.delay || 0});
+  }
+  for (const k in groups) {
+    const fresh = groups[k].sort((a, b) => a.m - b.m);
+    const pool = old.filter(x => x.k === k);
+    for (const f of fresh) {
+      // match to the existing train whose predicted minute is closest
+      let best = null, bestD = 2.5;
+      for (const p of pool) {
+        if (p.used) continue;
+        const exp = Math.max(0, Math.ceil((mid(p) - t) / 60000));
+        const d = Math.abs(exp - f.m);
+        if (d < bestD) { best = p; bestD = d; }
+      }
+      const tr = best || {id: ++seq, k, obs: []};
+      if (best) best.used = true;
+      Object.assign(tr, {dest: f.dest, plat: f.plat, dir: f.dir, color: f.color, hex: f.hex, len: f.len, lastM: f.m, delay: f.delay});
+      if (!tr.obs.length || tr.obs[0].t !== t || tr.obs[0].m !== f.m) tr.obs.unshift({t, m: f.m});
+      solve(tr);
+      next.push(tr);
+    }
+  }
+  for (const tr of next) delete tr.used;
+  tracks[abbr] = next;
+}
+
+// BART stamps each response with Pacific clock time ("09:31:05 AM PST").
+// Convert it to this phone's clock so readings are timed by when BART made them.
+const pacFmt = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'});
+function dataTime(str, now) {
+  const mt = /(\d+):(\d+):(\d+)\s*(AM|PM)/i.exec(str || '');
+  if (!mt) return now;
+  let h = +mt[1] % 12; if (/pm/i.test(mt[4])) h += 12;
+  const srv = h * 3600 + +mt[2] * 60 + +mt[3];
+  const p = pacFmt.formatToParts(new Date(now)).reduce((o, x) => (o[x.type] = x.value, o), {});
+  const loc = (+p.hour % 24) * 3600 + +p.minute * 60 + +p.second;
+  let age = loc - srv;
+  if (age > 43200) age -= 86400;
+  if (age < -43200) age += 86400;
+  if (age < 0 || age > 300) return now;     // clock disagreement: fall back to receive time
+  return Math.floor(now / 1000) * 1000 - age * 1000;
+}
+
+// ---------- network ----------
+let lastOk = 0, failing = '', timer = null, busy = false;
+
+async function getJSON(path) {
+  const r = await fetch(API + path + '&key=' + encodeURIComponent(key()) + '&json=y', {cache: 'no-store'});
+  if (!r.ok) throw new Error('BART API ' + r.status);
+  return r.json();
+}
+
+async function poll() {
+  if (busy || document.hidden) return;
+  busy = true;
+  const abbrs = [...new Set(cfg.stations.map(s => s.abbr))];
+  try {
+    await Promise.all(abbrs.map(async a => {
+      const now = Date.now();
+      const j = await getJSON('etd.aspx?cmd=etd&orig=' + encodeURIComponent(a));
+      const root = j.root || {};
+      const st = (root.station || [])[0] || {};
+      if (st.name) stnNames[a] = st.name;
+      const t = dataTime(root.time, now);
+      stnTime[a] = t;
+      ingest(a, t, st.etd || []);
+    }));
+    lastOk = Date.now(); failing = '';
+  } catch (e) {
+    failing = e.message || 'Network error';
+  }
+  busy = false;
+  render();
+}
+
+function schedule() {
+  clearInterval(timer);
+  timer = setInterval(poll, (cfg.poll || 15) * 1000);
+  poll();
+}
+
+async function loadStations() {
+  try {
+    const j = await getJSON('stn.aspx?cmd=stns');
+    for (const s of j.root.stations.station) stnNames[s.abbr] = s.name;
+    try { localStorage.setItem(LS + '.stns', JSON.stringify(stnNames)); } catch {}
+  } catch {}
+  fillPicker();
+}
+
+// ---------- rendering ----------
+function fmt(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function render() {
+  const now = Date.now();
+  const st = $('status');
+  st.className = failing ? 'err' : '';
+  st.textContent = failing
+    ? 'Can’t reach BART (' + failing + ')' + (lastOk ? ' · last update ' + Math.round((now - lastOk) / 1000) + 's ago' : '')
+    : lastOk ? 'Updated ' + Math.round((now - lastOk) / 1000) + 's ago · checking every ' + cfg.poll + 's' : 'Loading…';
+
+  if (!cfg.stations.length) {
+    $('list').innerHTML = '<p class="empty">No stations yet. Tap <b>Stations</b> to add some.</p>';
+    return;
+  }
+  $('list').innerHTML = cfg.stations.map(s => {
+    const all = (tracks[s.abbr] || []).filter(tr => !s.dir || tr.dir === s.dir);
+    const rows = all.map(tr => {
+      const leaving = tr.lastM === 0;
+      const arrive = mid(tr) + cfg.offset * 1000;
+      const rem = arrive - now;
+      const pm = Math.round((tr.hi - tr.lo) / 2000);
+      return {tr, leaving, rem, pm};
+    }).sort((a, b) => a.rem - b.rem);
+    const byPlat = {};
+    for (const r of rows) (byPlat[r.tr.plat] ||= []).push(r);
+    const body = Object.keys(byPlat).sort().map(p =>
+      '<div class="plat">Platform ' + esc(p) + ' · ' + esc(byPlat[p][0].tr.dir) + 'bound</div>' +
+      byPlat[p].map(({tr, leaving, rem, pm}) => {
+        let big, small, cls = 'cd';
+        if (leaving) { big = 'Here'; small = 'BART says leaving'; cls += ' now'; }
+        else if (rem <= 0) { big = '0:00'; small = 'due now'; cls += ' now'; }
+        else {
+          big = fmt(rem);
+          small = '±' + pm + 's';
+          if (pm >= 20) cls += ' rough';
+        }
+        return '<div class="tr"><div class="bar" style="background:' + esc(/^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888') + '"></div>' +
+          '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · BART: ' +
+          (tr.lastM ? esc(tr.lastM) + ' min' : 'Leaving') + (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div></div>' +
+          '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>';
+      }).join('')).join('');
+    const age = stnTime[s.abbr] ? Math.round((now - stnTime[s.abbr]) / 1000) : null;
+    return '<section class="stn"><h2>' + esc(nameOf(s.abbr)) +
+      '<small>' + (s.dir ? esc(s.dir) + 'bound · ' : '') + (age != null ? 'BART data ' + age + 's old' : '') + '</small></h2>' +
+      (body || '<p class="empty">' + (tracks[s.abbr] ? 'No trains listed right now.' : 'Loading…') + '</p>') + '</section>';
+  }).join('');
+}
+
+// ---------- settings UI ----------
+function fillPicker() {
+  const sel = $('addStn');
+  const ab = Object.keys(stnNames).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  sel.innerHTML = ab.length
+    ? ab.map(a => '<option value="' + esc(a) + '">' + esc(nameOf(a)) + '</option>').join('')
+    : '<option value="">Loading station list…</option>';
+  $('picked').innerHTML = cfg.stations.map((s, i) =>
+    '<div class="pick"><div><b>' + esc(nameOf(s.abbr)) + '</b></div>' +
+    '<select data-i="' + i + '" aria-label="Direction for ' + esc(nameOf(s.abbr)) + '">' +
+    ['', 'North', 'South'].map(d => '<option value="' + d + '"' + (s.dir === d ? ' selected' : '') + '>' + (d ? d + 'bound' : 'Both ways') + '</option>').join('') +
+    '</select><button type="button" data-x="' + i + '" aria-label="Remove">✕</button></div>').join('');
+}
+
+$('gear').onclick = () => { fillPicker(); $('set').classList.add('on'); };
+$('done').onclick = () => { $('set').classList.remove('on'); render(); };
+$('addBtn').onclick = () => {
+  const a = $('addStn').value;
+  if (!a) return;
+  cfg.stations.push({abbr: a, dir: ''});
+  save(); fillPicker(); poll();
+};
+$('picked').addEventListener('change', e => {
+  const i = e.target.dataset.i;
+  if (i != null) { cfg.stations[i].dir = e.target.value; save(); }
+});
+$('picked').addEventListener('click', e => {
+  const i = e.target.dataset.x;
+  if (i != null) { cfg.stations.splice(+i, 1); save(); fillPicker(); }
+});
+$('poll').value = String(cfg.poll);
+$('poll').onchange = e => { cfg.poll = +e.target.value; save(); schedule(); };
+$('offset').value = cfg.offset;
+$('offset').oninput = e => { cfg.offset = parseInt(e.target.value, 10) || 0; save(); };
+$('key').value = cfg.key;
+$('key').placeholder = PUBLIC_KEY;
+$('key').onchange = e => { cfg.key = e.target.value.trim(); save(); loadStations(); poll(); };
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+setInterval(render, 250);
+fillPicker();
+render();
+loadStations();
+schedule();
+}
+</script>
+</body>
+</html>
