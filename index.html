@@ -27,7 +27,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px 40px}
 .stn h2 small{font-size:13px;font-weight:400;color:var(--mute);font-stretch:100%}
 .plat{font-size:13px;color:var(--mute);margin:14px 0 2px;font-weight:700}
 .dir{border-bottom:2px solid var(--line)}
-.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .tr:last-child{border-bottom:0}
 .then{font-size:15px;color:var(--mute);margin-top:2px}
 .then b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -49,7 +49,26 @@ label{display:block;font-weight:700;margin:16px 0 6px}
 select,input{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--ink);background:var(--bg);border-radius:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>select,.row>input{flex:1 1 160px;width:auto}
-.pick{display:grid;grid-template-columns:minmax(0,1fr) 150px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pn{grid-column:1/-1;font-weight:700}
+.tr{cursor:pointer;margin:0 -8px;padding-left:8px;padding-right:8px}
+.tr:hover{background:var(--card)}
+.tr.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--red)}
+.lt{display:inline-block;min-width:30px;padding:2px 6px;margin:0 2px;border:1px solid var(--line);border-radius:4px;text-align:center;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.lt.on{border-color:var(--red);color:var(--red)}
+#watch{margin-top:12px;padding:14px 16px 16px;background:var(--card);border-top:6px solid var(--red)}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:700}
+.wdest{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;margin-top:6px}
+.wdest i{width:14px;height:14px;border-radius:50%;flex:none}
+.wcd{font-size:clamp(72px,26vw,140px);font-weight:850;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.wcd.rough{opacity:.6}.wcd.now{color:var(--red)}
+.you{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.gap{font-size:28px;font-weight:850;font-stretch:112%;line-height:1.1;font-variant-numeric:tabular-nums}
+.gap.ok{color:light-dark(#0a7d33,#3ddc84)}.gap.tight{color:light-dark(#b25e00,#ffb020)}.gap.late{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 8px}
+.steps button{padding:0 4px}
+.steps button:last-child{grid-column:1/-1;background:var(--ink);color:var(--bg)}
+#wNext{margin-top:10px;width:100%}
 .pick button{padding:0}
 .how{font-size:14px;color:var(--mute);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
 @media(prefers-reduced-motion:no-preference){.cd{transition:color .3s}}
@@ -63,7 +82,10 @@ select,input{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--in
   </div>
   <button id="gear" type="button" aria-label="Settings">Stations</button>
 </header>
-<main id="list"></main>
+<main>
+  <section id="watch" hidden aria-live="off"></section>
+  <div id="list"></div>
+</main>
 
 <section id="set" aria-label="Settings">
   <div class="in">
@@ -78,6 +100,11 @@ select,input{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--in
       <button id="addBtn" type="button">Add</button>
     </div>
     <div id="picked"></div>
+    <p class="hint">Walk min: how long it usually takes you to reach the platform at that station. When you tap a train to watch it, the app uses this to tell you whether you'll make it.</p>
+
+    <label>Keeping your stations</label>
+    <p class="hint" style="margin-top:0">Your stations are saved on this phone and in this page's address. If your browser ever forgets them, open the page from a bookmark or home-screen icon made after you set them up, or from a copied link.</p>
+    <div class="row" style="margin-top:8px"><button id="copyLink" type="button">Copy link</button></div>
 
     <label for="poll">Check BART every</label>
     <select id="poll">
@@ -97,7 +124,7 @@ select,input{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--in
     <p class="hint">Defaults to BART's public key. Get your own free key at api.bart.gov if the public one ever stops working.</p>
 
     <div class="how">
-      <strong>How the seconds work.</strong> BART only reports whole minutes. Every time the app checks, the reported minute tells it the train's arrival falls inside a 60-second window. As the minute ticks down between checks, those windows overlap less and less, so the arrival time gets pinned down to within a few seconds. The ± figure under each countdown is how sure it is right now. If BART revises a prediction (a delay), the app drops the old readings and starts narrowing again.
+      <strong>Watching a train.</strong> Tap a row to watch its next train, or tap one of the later times to watch that one. It moves to the top in large type, keeps the screen on, and compares the train with when you'll reach the platform: use the buttons to adjust your time as you go, and "I'm here" when you arrive.<br><br><strong>How the seconds work.</strong> BART only reports whole minutes. Every time the app checks, the reported minute tells it the train's arrival falls inside a 60-second window. As the minute ticks down between checks, those windows overlap less and less, so the arrival time gets pinned down to within a few seconds. The ± figure under each countdown is how sure it is right now. If BART revises a prediction (a delay), the app drops the old readings and starts narrowing again.
     </div>
   </div>
 </section>
@@ -114,7 +141,25 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 // ---------- settings ----------
 let cfg = {stations: [{abbr:'EMBR', dir:''}], poll: 15, offset: 0, key: ''};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
-const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch {} };
+// Stations are also kept in the page address (?s=EMBR,MCAR-S-8), so a bookmark or
+// home-screen icon brings them back even if the browser clears its storage.
+const qs = new URLSearchParams(location.search);
+if (qs.get('s') != null) {
+  cfg.stations = qs.get('s').split(',').filter(Boolean).map(x => {
+    const [abbr, d, w] = x.split('-');
+    return {abbr: abbr.toUpperCase(), dir: {N: 'North', S: 'South'}[d] || '', walk: +w || 0};
+  });
+}
+if (qs.get('p')) cfg.poll = +qs.get('p') || cfg.poll;
+if (qs.get('o')) cfg.offset = +qs.get('o') || 0;
+const save = () => {
+  try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch {}
+  const q = new URLSearchParams();
+  q.set('s', cfg.stations.map(s => s.abbr + '-' + (s.dir ? s.dir[0] : 'B') + (s.walk ? '-' + s.walk : '')).join(','));
+  if (cfg.poll !== 15) q.set('p', cfg.poll);
+  if (cfg.offset) q.set('o', cfg.offset);
+  try { history.replaceState(null, '', '?' + q.toString().replace(/%2C/g, ',')); } catch {}
+};
 const key = () => (cfg.key || '').trim() || PUBLIC_KEY;
 
 let stnNames = {};
@@ -223,6 +268,7 @@ async function poll() {
       ingest(a, t, st.etd || []);
     }));
     lastOk = Date.now(); failing = '';
+    resolveWatch();
   } catch (e) {
     failing = e.message || 'Network error';
   }
@@ -245,57 +291,102 @@ async function loadStations() {
   fillPicker();
 }
 
-// ---------- rendering ----------
-function fmt(ms) {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+// ---------- watched train ----------
+let watch = null;   // {abbr, k, id, arrive, you, gone}
+try {
+  const w = JSON.parse(localStorage.getItem(LS + '.watch') || 'null');
+  if (w && w.arrive > Date.now() - 5 * 60000) watch = {...w, id: null, gone: false};
+} catch {}
+const saveWatch = () => { try { localStorage.setItem(LS + '.watch', JSON.stringify(watch && {abbr: watch.abbr, k: watch.k, arrive: watch.arrive, you: watch.you})); } catch {} };
+const findTrack = (abbr, id) => (tracks[abbr] || []).find(t => t.id === id);
+
+function resolveWatch() {
+  if (!watch || !tracks[watch.abbr]) return;
+  let tr = watch.id != null && findTrack(watch.abbr, watch.id);
+  if (!tr) {
+    // after a reload (or if BART reshuffled), pick the train on this line nearest the expected time
+    let best = null, bd = 180000;
+    for (const t of tracks[watch.abbr]) {
+      if (t.k !== watch.k) continue;
+      const d = Math.abs(mid(t) - watch.arrive);
+      if (d < bd) { best = t; bd = d; }
+    }
+    tr = best;
+  }
+  if (tr) { watch.id = tr.id; watch.arrive = mid(tr); watch.gone = false; }
+  else watch.gone = true;
+  saveWatch();
 }
 
+function startWatch(abbr, id) {
+  const tr = findTrack(abbr, id);
+  if (!tr) return;
+  const st = cfg.stations.find(s => s.abbr === abbr) || {};
+  const walk = +st.walk || 0;
+  const keepYou = watch && watch.abbr === abbr && watch.you != null ? watch.you : null;
+  watch = {abbr, k: tr.k, id, arrive: mid(tr), you: keepYou ?? (walk ? Date.now() + walk * 60000 : null), gone: false};
+  saveWatch(); keepAwake(true); render();
+  scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+function stopWatch() { watch = null; saveWatch(); keepAwake(false); document.title = 'BART to the second'; render(); }
+
+let lock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !lock && navigator.wakeLock) {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; });
+    } else if (!on && lock) { await lock.release(); lock = null; }
+  } catch { lock = null; }
+}
+
+// ---------- rendering ----------
+function fmt(ms) {
+  const s = Math.max(0, Math.round(Math.abs(ms) / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+const hexOf = tr => /^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888';
+const arriveOf = tr => mid(tr) + cfg.offset * 1000;
+
+function cdParts(tr, now) {
+  const rem = arriveOf(tr) - now;
+  const pm = Math.round((tr.hi - tr.lo) / 2000);
+  if (tr.lastM === 0) return {big: 'Here', small: 'BART says leaving', cls: 'now'};
+  if (rem <= 0) return {big: '0:00', small: 'due now', cls: 'now'};
+  return {big: fmt(rem), small: '±' + pm + 's', cls: pm >= 20 ? 'rough' : ''};
+}
+
+// Builds the page structure. Runs after each BART check or a settings change;
+// tick() then updates the numbers in place several times a second.
 function render() {
   const now = Date.now();
-  const st = $('status');
-  st.className = failing ? 'err' : '';
-  st.textContent = failing
-    ? 'Can’t reach BART (' + failing + ')' + (lastOk ? ' · last update ' + Math.round((now - lastOk) / 1000) + 's ago' : '')
-    : lastOk ? 'Updated ' + Math.round((now - lastOk) / 1000) + 's ago · checking every ' + cfg.poll + 's' : 'Loading…';
-
+  renderWatch();
   if (!cfg.stations.length) {
     $('list').innerHTML = '<p class="empty">No stations yet. Tap <b>Stations</b> to add some.</p>';
-    return;
+    tick(); return;
   }
   $('list').innerHTML = cfg.stations.map(s => {
-    const all = (tracks[s.abbr] || []).filter(tr => !s.dir || tr.dir === s.dir);
-    const rows = all.map(tr => {
-      const leaving = tr.lastM === 0;
-      const arrive = mid(tr) + cfg.offset * 1000;
-      const rem = arrive - now;
-      const pm = Math.round((tr.hi - tr.lo) / 2000);
-      return {tr, leaving, rem, pm};
-    }).sort((a, b) => a.rem - b.rem);
-    const hexOf = tr => /^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888';
+    const rows = (tracks[s.abbr] || []).filter(tr => !s.dir || tr.dir === s.dir)
+      .map(tr => ({tr, leaving: tr.lastM === 0, rem: arriveOf(tr) - now}))
+      .sort((a, b) => a.rem - b.rem);
     const byDir = {};
     for (const r of rows) (byDir[r.tr.dir] ||= []).push(r);
     const row = list => {
       const lead = list.find(r => !r.leaving) || list[0];
       const rest = list.filter(r => r !== lead);
-      const {tr, leaving, rem, pm} = lead;
-      let big, small, cls = 'cd';
-      if (leaving) { big = 'Here'; small = 'BART says leaving'; cls += ' now'; }
-      else if (rem <= 0) { big = '0:00'; small = 'due now'; cls += ' now'; }
-      else {
-        big = fmt(rem);
-        small = '±' + pm + 's';
-        if (pm >= 20) cls += ' rough';
-      }
+      const tr = lead.tr;
       const here = rest.filter(r => r.leaving).length;
-      const later = rest.filter(r => !r.leaving).map(r => esc(r.tr.lastM));
+      const later = rest.filter(r => !r.leaving).map(r =>
+        '<span class="lt' + (watch && watch.abbr === s.abbr && watch.id === r.tr.id ? ' on' : '') + '" data-a="' + esc(s.abbr) + '" data-id="' + r.tr.id + '">' + esc(r.tr.lastM) + '</span>');
       const then = (here ? '<b class="here">one at platform</b>' + (later.length ? ' · ' : '') : '') +
-        (later.length ? 'then <b>' + later.join(', ') + '</b> min' : '');
-      return '<div class="tr"><div class="bar" style="background:' + esc(hexOf(tr)) + '"></div>' +
+        (later.length ? 'then ' + later.join('') + ' min' : '');
+      const on = watch && watch.abbr === s.abbr && watch.id === tr.id;
+      return '<div class="tr' + (on ? ' on' : '') + '" role="button" tabindex="0" aria-label="Watch the next train to ' + esc(tr.dest) + '" data-a="' + esc(s.abbr) + '" data-id="' + tr.id + '">' +
+        '<div class="bar" style="background:' + esc(hexOf(tr)) + '"></div>' +
         '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · Platform ' + esc(tr.plat) +
         (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div>' +
         (then ? '<div class="then">' + then + '</div>' : '') + '</div>' +
-        '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>';
+        '<div class="cd" data-cd="' + esc(s.abbr) + '|' + tr.id + '"></div></div>';
     };
     const body = Object.keys(byDir).sort().map(d => {
       const lines = {};
@@ -304,11 +395,92 @@ function render() {
         (x.find(r => !r.leaving) || x[0]).rem - (y.find(r => !r.leaving) || y[0]).rem);
       return '<div class="dir"><div class="plat">' + esc(d) + 'bound</div>' + groups.map(row).join('') + '</div>';
     }).join('');
-    const age = stnTime[s.abbr] ? Math.round((now - stnTime[s.abbr]) / 1000) : null;
     return '<section class="stn"><h2>' + esc(nameOf(s.abbr)) +
-      '<small>' + (age != null ? 'BART data ' + age + 's old' : '') + '</small></h2>' +
+      '<small data-age="' + esc(s.abbr) + '"></small></h2>' +
       (body || '<p class="empty">' + (tracks[s.abbr] ? 'No trains listed right now.' : 'Loading…') + '</p>') + '</section>';
   }).join('');
+  tick();
+}
+
+function renderWatch() {
+  const box = $('watch');
+  if (!watch) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  const tr = watch.id != null && findTrack(watch.abbr, watch.id);
+  const head = '<div class="wtop"><span>Watching · ' + esc(nameOf(watch.abbr)) + (tr ? ' · Platform ' + esc(tr.plat) : '') + '</span>' +
+    '<button type="button" id="wStop">Stop</button></div>';
+  if (!tr) {
+    const dest = watch.k.split('|')[0];
+    box.innerHTML = head + (watch.gone
+      ? '<div class="wcd">Gone</div><p class="meta">That train has left, or BART stopped listing it.</p>' +
+        '<button type="button" id="wNext">Watch the next one on this line</button>'
+      : '<div class="wcd rough">…</div><p class="meta">Finding your train (' + esc(dest) + ')…</p>');
+    return;
+  }
+  box.innerHTML = head +
+    '<div class="wdest"><i style="background:' + esc(hexOf(tr)) + '"></i>' + esc(tr.dest) + '</div>' +
+    '<div class="wcd" id="wCd"></div><div class="meta" id="wPm"></div>' +
+    '<div class="you">' +
+      '<div class="gap" id="wGap"></div>' +
+      '<div class="meta" id="wYou"></div>' +
+      '<div class="steps">' +
+        '<button type="button" data-y="-60">−1 min</button><button type="button" data-y="-15">−15s</button>' +
+        '<button type="button" data-y="15">+15s</button><button type="button" data-y="60">+1 min</button>' +
+        '<button type="button" data-y="0">I’m here</button>' +
+      '</div>' +
+      '<div class="meta" id="wNextTr"></div>' +
+    '</div>';
+}
+
+function tick() {
+  const now = Date.now();
+  const st = $('status');
+  st.className = failing ? 'err' : '';
+  st.textContent = failing
+    ? 'Can’t reach BART (' + failing + ')' + (lastOk ? ' · last update ' + Math.round((now - lastOk) / 1000) + 's ago' : '')
+    : lastOk ? 'Updated ' + Math.round((now - lastOk) / 1000) + 's ago · checking every ' + cfg.poll + 's' : 'Loading…';
+  for (const el of document.querySelectorAll('[data-age]')) {
+    const t = stnTime[el.dataset.age];
+    el.textContent = t ? 'BART data ' + Math.round((now - t) / 1000) + 's old' : '';
+  }
+  for (const el of document.querySelectorAll('[data-cd]')) {
+    const [a, id] = el.dataset.cd.split('|');
+    const tr = findTrack(a, +id);
+    if (!tr) continue;
+    const p = cdParts(tr, now);
+    el.className = 'cd ' + p.cls;
+    el.innerHTML = p.big + '<small>' + p.small + '</small>';
+  }
+  const cd = $('wCd');
+  if (watch && cd) {
+    const tr = findTrack(watch.abbr, watch.id);
+    if (!tr) return;
+    const p = cdParts(tr, now);
+    cd.className = 'wcd ' + p.cls;
+    cd.textContent = p.big;
+    $('wPm').textContent = p.small + ' · BART: ' + (tr.lastM ? tr.lastM + ' min' : 'Leaving') + (lock ? ' · screen stays on' : '');
+    document.title = (p.big === 'Here' ? 'Here' : p.big) + ' · ' + tr.dest;
+    const gap = $('wGap'), you = $('wYou');
+    if (watch.you == null) {
+      gap.className = 'gap'; gap.textContent = 'How far are you?';
+      you.textContent = 'Set how long until you reach the platform, then adjust as you go. (Add a walk time to the station in Stations to start with it.)';
+    } else {
+      const yourRem = watch.you - now;
+      const spare = arriveOf(tr) - Math.max(now, watch.you);
+      if (yourRem <= 0) {
+        you.textContent = 'You’re at the platform.';
+        gap.className = 'gap ok'; gap.textContent = tr.lastM === 0 ? 'Board now' : fmt(arriveOf(tr) - now) + ' to wait';
+      } else {
+        you.textContent = 'You reach the platform in ' + fmt(yourRem);
+        if (spare >= 60000) { gap.className = 'gap ok'; gap.textContent = fmt(spare) + ' to spare'; }
+        else if (spare >= 0) { gap.className = 'gap tight'; gap.textContent = fmt(spare) + ' to spare · keep moving'; }
+        else { gap.className = 'gap late'; gap.textContent = fmt(spare) + ' short · hurry'; }
+      }
+    }
+    // the train after this one on the same line, in case it's missed
+    const nxt = (tracks[watch.abbr] || []).filter(t => t.k === tr.k && mid(t) > mid(tr)).sort((a, b) => mid(a) - mid(b))[0];
+    $('wNextTr').textContent = nxt ? 'If you miss it, the next ' + tr.dest + ' train is in ' + fmt(arriveOf(nxt) - now) + '.' : '';
+  }
 }
 
 // ---------- settings UI ----------
@@ -319,10 +491,11 @@ function fillPicker() {
     ? ab.map(a => '<option value="' + esc(a) + '">' + esc(nameOf(a)) + '</option>').join('')
     : '<option value="">Loading station list…</option>';
   $('picked').innerHTML = cfg.stations.map((s, i) =>
-    '<div class="pick"><div><b>' + esc(nameOf(s.abbr)) + '</b></div>' +
+    '<div class="pick"><div class="pn">' + esc(nameOf(s.abbr)) + '</div>' +
     '<select data-i="' + i + '" aria-label="Direction for ' + esc(nameOf(s.abbr)) + '">' +
     ['', 'North', 'South'].map(d => '<option value="' + d + '"' + (s.dir === d ? ' selected' : '') + '>' + (d ? d + 'bound' : 'Both ways') + '</option>').join('') +
-    '</select><button type="button" data-x="' + i + '" aria-label="Remove">✕</button></div>').join('');
+    '</select><input type="number" inputmode="numeric" min="0" max="120" data-w="' + i + '" value="' + (s.walk || '') + '" placeholder="Walk min" aria-label="Minutes to reach the platform at ' + esc(nameOf(s.abbr)) + '">' +
+    '<button type="button" data-x="' + i + '" aria-label="Remove ' + esc(nameOf(s.abbr)) + '">✕</button></div>').join('');
 }
 
 $('gear').onclick = () => { fillPicker(); $('set').classList.add('on'); };
@@ -334,13 +507,19 @@ $('addBtn').onclick = () => {
   save(); fillPicker(); poll();
 };
 $('picked').addEventListener('change', e => {
-  const i = e.target.dataset.i;
+  const {i, w} = e.target.dataset;
   if (i != null) { cfg.stations[i].dir = e.target.value; save(); }
+  if (w != null) { cfg.stations[w].walk = Math.max(0, parseInt(e.target.value, 10) || 0); save(); }
 });
 $('picked').addEventListener('click', e => {
   const i = e.target.dataset.x;
   if (i != null) { cfg.stations.splice(+i, 1); save(); fillPicker(); }
 });
+$('copyLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copyLink').textContent = 'Copied'; }
+  catch { $('copyLink').textContent = 'Couldn’t copy'; }
+  setTimeout(() => { $('copyLink').textContent = 'Copy link'; }, 2000);
+};
 $('poll').value = String(cfg.poll);
 $('poll').onchange = e => { cfg.poll = +e.target.value; save(); schedule(); };
 $('offset').value = cfg.offset;
@@ -349,8 +528,33 @@ $('key').value = cfg.key;
 $('key').placeholder = PUBLIC_KEY;
 $('key').onchange = e => { cfg.key = e.target.value.trim(); save(); loadStations(); poll(); };
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
-setInterval(render, 250);
+// tap a row (or one of its later times) to watch that train
+const pickTrain = e => {
+  const el = e.target.closest('[data-id]');
+  if (el) startWatch(el.dataset.a, +el.dataset.id);
+};
+$('list').addEventListener('click', pickTrain);
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickTrain(e); } });
+$('watch').addEventListener('click', e => {
+  if (e.target.id === 'wStop') return stopWatch();
+  if (e.target.id === 'wNext') {
+    const t = (tracks[watch.abbr] || []).filter(x => x.k === watch.k && x.lastM > 0).sort((a, b) => mid(a) - mid(b))[0];
+    if (t) startWatch(watch.abbr, t.id); else stopWatch();
+    return;
+  }
+  const y = e.target.dataset.y;
+  if (y == null || !watch) return;
+  const now = Date.now();
+  watch.you = +y === 0 ? now : Math.max(now, watch.you ?? now) + +y * 1000;
+  saveWatch(); tick();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { poll(); if (watch) keepAwake(true); }
+});
+try { navigator.storage?.persist?.(); } catch {}
+save();
+setInterval(tick, 250);
 fillPicker();
 render();
 loadStations();
