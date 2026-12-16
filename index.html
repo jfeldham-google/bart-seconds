@@ -25,8 +25,16 @@ main{max-width:760px;margin:0 auto;padding:0 16px 40px}
 .stn{border-top:4px solid var(--ink);margin-top:18px;padding-top:8px}
 .stn h2{margin:0 0 2px;font-size:22px;font-weight:800;font-stretch:112%;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .stn h2 small{font-size:13px;font-weight:400;color:var(--mute);font-stretch:100%}
-.plat{font-size:13px;color:var(--mute);margin:12px 0 4px}
-.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.plat{font-size:13px;color:var(--mute);margin:14px 0 2px;font-weight:700}
+.dir{border-bottom:1px solid var(--line);padding-bottom:10px}
+.tr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}
+.then{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center;gap:16px;padding:4px 0 2px 20px;font-size:15px;color:var(--mute);scrollbar-width:none}
+.then::-webkit-scrollbar{display:none}
+.chip,.then>span{flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.chip b{font-variant-numeric:tabular-nums}
+.chip.here b{color:var(--red)}
 .bar{align-self:stretch;border-radius:2px}
 .dest{font-weight:700;font-size:18px;line-height:1.15}
 .meta{font-size:13px;color:var(--mute)}
@@ -267,27 +275,34 @@ function render() {
       const pm = Math.round((tr.hi - tr.lo) / 2000);
       return {tr, leaving, rem, pm};
     }).sort((a, b) => a.rem - b.rem);
-    const byPlat = {};
-    for (const r of rows) (byPlat[r.tr.plat] ||= []).push(r);
-    const body = Object.keys(byPlat).sort().map(p =>
-      '<div class="plat">Platform ' + esc(p) + ' · ' + esc(byPlat[p][0].tr.dir) + 'bound</div>' +
-      byPlat[p].map(({tr, leaving, rem, pm}) => {
-        let big, small, cls = 'cd';
-        if (leaving) { big = 'Here'; small = 'BART says leaving'; cls += ' now'; }
-        else if (rem <= 0) { big = '0:00'; small = 'due now'; cls += ' now'; }
-        else {
-          big = fmt(rem);
-          small = '±' + pm + 's';
-          if (pm >= 20) cls += ' rough';
-        }
-        return '<div class="tr"><div class="bar" style="background:' + esc(/^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888') + '"></div>' +
-          '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · BART: ' +
-          (tr.lastM ? esc(tr.lastM) + ' min' : 'Leaving') + (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div></div>' +
-          '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>';
-      }).join('')).join('');
+    const hexOf = tr => /^#[0-9a-f]{3,8}$/i.test(tr.hex) ? tr.hex : '#888';
+    const byDir = {};
+    for (const r of rows) (byDir[r.tr.dir] ||= []).push(r);
+    const body = Object.keys(byDir).sort().map(d => {
+      const list = byDir[d];
+      const lead = list.find(r => !r.leaving) || list[0];
+      const rest = list.filter(r => r !== lead);
+      const {tr, leaving, rem, pm} = lead;
+      let big, small, cls = 'cd';
+      if (leaving) { big = 'Here'; small = 'BART says leaving'; cls += ' now'; }
+      else if (rem <= 0) { big = '0:00'; small = 'due now'; cls += ' now'; }
+      else {
+        big = fmt(rem);
+        small = '±' + pm + 's';
+        if (pm >= 20) cls += ' rough';
+      }
+      const chips = rest.map(r => '<span class="chip' + (r.leaving ? ' here' : '') + '"><i style="background:' + esc(hexOf(r.tr)) + '"></i>' +
+        esc(r.tr.dest) + ' <b>' + (r.leaving ? 'here' : esc(r.tr.lastM)) + '</b></span>').join('');
+      return '<div class="dir"><div class="plat">' + esc(d) + 'bound</div>' +
+        '<div class="tr"><div class="bar" style="background:' + esc(hexOf(tr)) + '"></div>' +
+        '<div><div class="dest">' + esc(tr.dest) + '</div><div class="meta">' + esc(tr.len) + ' cars · Platform ' + esc(tr.plat) + ' · BART: ' +
+        (tr.lastM ? esc(tr.lastM) + ' min' : 'Leaving') + (tr.delay > 0 ? ' · ' + Math.round(tr.delay / 60) + ' min late' : '') + '</div></div>' +
+        '<div class="' + cls + '">' + big + '<small>' + small + '</small></div></div>' +
+        (chips ? '<div class="then"><span>Then, min:</span>' + chips + '</div>' : '') + '</div>';
+    }).join('');
     const age = stnTime[s.abbr] ? Math.round((now - stnTime[s.abbr]) / 1000) : null;
     return '<section class="stn"><h2>' + esc(nameOf(s.abbr)) +
-      '<small>' + (s.dir ? esc(s.dir) + 'bound · ' : '') + (age != null ? 'BART data ' + age + 's old' : '') + '</small></h2>' +
+      '<small>' + (age != null ? 'BART data ' + age + 's old' : '') + '</small></h2>' +
       (body || '<p class="empty">' + (tracks[s.abbr] ? 'No trains listed right now.' : 'Loading…') + '</p>') + '</section>';
   }).join('');
 }
